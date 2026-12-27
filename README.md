@@ -2,7 +2,7 @@
 
 Order food by saying what you want, from Twiggy's web chat or any MCP-capable assistant. Diet, allergen, budget and confirmation rules are enforced in server code.
 
-**Live URL:** _add after deploying_
+**Live URL:** https://twiggy-genie-o1p2.onrender.com
 
 ## Test logins
 
@@ -25,12 +25,12 @@ Public demo accounts, created at startup (`SEED_DEMO=false` turns them off). Any
 | M5 Guardrails in code | Done, tested |
 | M6 Evals | Planner results below; model results not yet measured |
 | G1 Streaming and tool trace | Done |
-| G2 Preference memory ("my usual") | Done, no automated test |
+| G2 Preference memory ("my usual", "your usual from X?") | Done, tested |
 | G3 Live order tracking (SSE) | Done, checked in a browser |
 | Bonus: Hinglish | Done for the planner's phrasings, tested |
-| Bonus: group orders | Done; API tested, page not checked in a browser |
-| Bonus: voice | Built on browser speech APIs, not yet tested |
-| Bonus: time-of-day suggestions | Done |
+| Bonus: group orders | Done; API tested and page checked in a browser locally |
+| Bonus: voice | Tested with a simulated microphone; not yet with real speech |
+| Bonus: time-of-day and weather suggestions | Done (weather from Open-Meteo); weather tested with a stubbed response |
 
 ## Run it
 
@@ -44,6 +44,8 @@ Node 20+. No database to install: without `DATABASE_URL` it uses embedded Postgr
 ```bash
 npm test          # MCP, guardrail and conversation tests
 npm run evals     # end-to-end run of the 40 sample intents
+npm run check:model   # is the model key and name working?
+node evals/verify-live.mjs <url>   # black-box check of a deployment
 ```
 
 ## Get a test token
@@ -69,7 +71,9 @@ Cursor (`~/.cursor/mcp.json`):
 ```
 Claude Desktop (`claude_desktop_config.json`, through the `mcp-remote` bridge):
 ```json
-{ "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "http://localhost:3000/mcp", "--header", "Authorization: Bearer TOKEN"] } } }
+{ "mcpServers": { "twiggy": { "command": "npx",
+  "args": ["-y", "mcp-remote", "https://twiggy-genie-o1p2.onrender.com/mcp", "--header", "Authorization:${AUTH}"],
+  "env": { "AUTH": "Bearer TOKEN" } } } }
 ```
 
 | Tool | Does |
@@ -89,21 +93,6 @@ Claude Desktop (`claude_desktop_config.json`, through the `mcp-remote` bridge):
 ## Eval results
 
 Run on 27 Dec 2026 with the **built-in deterministic planner, no LLM**. Raw output: `evals/results/planner.json`.
-
- {
-  date: '2026-12-27T13:18:41.282Z',
-  brain: 'built-in deterministic planner (no LLM)',
-  intents: 40,
-  task_success: '35/40',
-  success_counting_honest_refusals: '40/40',
-  impossible_in_dataset: [ 5, 15, 20, 29, 34 ],
-  constraint_violations: 0,
-  avg_tool_calls: 3.35,
-  latency_ms_p50: 81,
-  latency_ms_p95: 124,
-  total_cost_usd: 0,
-  cost_priced: true
-}
 
 | Metric | Value |
 |---|---|
@@ -129,7 +118,7 @@ Without `DATABASE_URL`, data is lost on each redeploy.
 
 ## Features
 
-Streaming chat with tool trace, live order tracking (SSE), "order my usual" from history, voice in and out (browser speech APIs, best in Chrome), Hinglish, group orders by shared link, time-of-day suggestions.
+Streaming chat with tool trace, live order tracking (SSE), "order my usual" from history, voice in and out (browser speech APIs, best in Chrome), Hinglish, group orders by shared link, suggestions from time of day and weather.
 
 ## AI usage log
 

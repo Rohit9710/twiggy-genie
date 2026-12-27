@@ -1,5 +1,5 @@
 /** Deterministic planner: runs Genie with no API key and backs it up when the model is unavailable. */
-import { findRestaurantByName, categoryOf } from '../domain/catalog.ts';
+import { findRestaurantByName, categoryOf, getDish } from '../domain/catalog.ts';
 import { getUser } from '../domain/users.ts';
 import { usuals } from '../domain/orders.ts';
 import { DISHES, hasFoodSignal, type Parsed } from './parse.ts';
@@ -147,6 +147,14 @@ export async function followUp(t: Turn, p: Parsed): Promise<boolean> {
   if (/\b(my )?usual\b|same as (last|before)|order again|wahi wala/.test(text)) {
     const past = await usuals(t.userId);
     if (!past.length) { t.say('You have no past orders yet, so there is no usual. What are you in the mood for?'); return true; }
+    const place = text.match(/usual (?:from|at) (.+?)[?.! ]*$/)?.[1]?.replace(/'s\b/g, '').trim();
+    if (place && !past.some((x) => x.restaurant_name.toLowerCase().includes(place))) {
+      const prices = new Map<string, number>();
+      for (const x of past.slice(0, 3)) prices.set(x.dish_id, (await getDish(await getUser(t.userId), x.dish_id)).dish.price);
+      offer(t, `You have no past order from ${place}, so I have not added anything.`, past.map((x) => ({ ...x, price: prices.get(x.dish_id) })).slice(0, 3), p.quantity ?? 1);
+      return true;
+    }
+    if (place) past.splice(0, past.length, ...past.filter((x) => x.restaurant_name.toLowerCase().includes(place)));
     t.say(`Your usual: ${past[0]!.name} from ${past[0]!.restaurant_name}.`);
     await addAndPreview(t, past[0]!.dish_id, p.quantity ?? 1);
     return true;

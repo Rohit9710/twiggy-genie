@@ -230,3 +230,33 @@ describe('model mode with a hostile model', () => {
     assert.ok(!(await a.call('track_order')).ok, 'nothing ordered');
   });
 });
+
+describe('preference memory, suggestions, model schemas', () => {
+  test('"your usual from <restaurant>" reorders that dish, and an unknown place adds nothing', async () => {
+    const a = await user();
+    await a.say('masala dosa');
+    const first = (await a.call('view_cart')).data;
+    await a.say('yes');
+    assert.match(await a.say("my usual from Meghana's?"), /no past order from meghana/);
+    assert.equal((await a.call('view_cart')).data.items.length, 0);
+    await a.say(`my usual from ${first.restaurant.name}`);
+    assert.equal((await a.call('view_cart')).data.items[0].dish_id, first.items[0].dish_id);
+  });
+
+  test('suggestions use the weather when available and still work without it', async () => {
+    const real = globalThis.fetch;
+    const { suggestions } = await import('../server/domain/suggest.ts');
+    const u = { id: 'nobody', city: 'Pune' } as any;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ current: { temperature_2m: 24, precipitation: 2 } }))) as typeof fetch;
+    assert.match((await suggestions(u))[0]!.label, /Raining in Pune/);
+    globalThis.fetch = (async () => { throw new Error('offline'); }) as typeof fetch;
+    assert.ok((await suggestions({ ...u, city: 'Delhi' })).length >= 2);
+    globalThis.fetch = real;
+  });
+
+  test('tool schemas sent to a model carry no unsupported keywords', async () => {
+    const { modelSchema } = await import('../server/agent/genie.ts');
+    const { tools } = await (await user()).mcp.listTools();
+    assert.doesNotMatch(JSON.stringify(tools.map((t) => modelSchema(t.inputSchema))), /\$schema|additionalProperties|exclusiveM/);
+  });
+});

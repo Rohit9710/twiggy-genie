@@ -11,6 +11,7 @@ import { menu, search } from './domain/catalog.ts';
 import { AppError } from './domain/errors.ts';
 import { cancelOrder, getOrder, listOrders, orderEvents, placeOrder, tick, usuals } from './domain/orders.ts';
 import { ALLERGENS, DIETS, normalizeAllergens, violations } from './domain/safety.ts';
+import { suggestions } from './domain/suggest.ts';
 import { createUser, issueToken, login, revokeToken, updateProfile, userForToken, type User } from './domain/users.ts';
 import { createMcpServer } from './mcp/server.ts';
 
@@ -120,6 +121,7 @@ export function createApp() {
   api.use(auth);
   api.get('/me', h(async (req: Authed) => ({ user: req.user, usuals: await usuals(req.user.id) })));
   api.patch('/me', h(async (req: Authed) => { resetSession(req.user.id); return { user: await updateProfile(req.user.id, req.body ?? {}) }; }));
+  api.get('/suggestions', h(async (req: Authed) => ({ ideas: await suggestions(req.user) })));
   api.post('/me/mcp-token', h(async (req: Authed) => ({ token: await issueToken(req.user.id, 'mcp', 30) })));
   api.get('/restaurants', h(async (req: Authed) => {
     const q = req.query as Record<string, string>;

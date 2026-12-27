@@ -6,12 +6,18 @@ export interface Msg { role: 'system' | 'user' | 'assistant' | 'tool'; content: 
 export interface Usage { in: number; out: number }
 
 export async function complete(messages: Msg[], tools: unknown[], onText: (d: string) => void): Promise<{ message: Msg; usage: Usage }> {
-  const res = await fetch(`${config.llm.baseUrl}/chat/completions`, {
+  const request = () => fetch(`${config.llm.baseUrl}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${config.llm.apiKey}` },
     body: JSON.stringify({ model: config.llm.model, messages, tools, temperature: 0.2, stream: true, stream_options: { include_usage: true } }),
     signal: AbortSignal.timeout(45_000),
   });
+  // Free tiers rate limit quickly: wait and retry twice before falling back to the planner.
+  let res = await request();
+  for (let attempt = 1; attempt <= 2 && (res.status === 429 || res.status === 503); attempt++) {
+    await new Promise((r) => setTimeout(r, Math.min(Number(res.headers.get('retry-after')) || attempt * 5, 20) * 1000));
+    res = await request();
+  }
   if (!res.ok || !res.body) throw new Error(`LLM ${res.status}: ${(await res.text()).slice(0, 200)}`);
   let text = '', buf = '';
   const calls: ToolCall[] = [];

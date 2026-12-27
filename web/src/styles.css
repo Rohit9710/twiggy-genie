@@ -44,6 +44,7 @@ main { min-height: 0; overflow: auto; }
 .trace ul { border-left: 2px solid var(--line); margin: .3rem 0 0 .3rem; padding-left: .7rem; }
 .trace li.good b { color: var(--chutney); } .trace li.bad b { color: var(--chilli); } .trace small { margin-left: .5rem; }
 .composer { display: flex; gap: .5rem; padding: .8rem clamp(.75rem, 4vw, 3rem) calc(.8rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.micnote { padding: 0 1rem; }
 .composer button.live { background: var(--chilli); color: #fff; }
 
 /* The ticket: a kitchen order slip with torn edges. */

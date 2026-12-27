@@ -1,16 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { streamChat } from './api';
+import { api, streamChat } from './api';
 
 export interface Step { id: string; name: string; summary?: string; ok?: boolean; ms?: number; args?: unknown }
 export interface Message { id: number; from: 'you' | 'genie'; text: string; steps?: Step[]; choices?: { label: string; send: string }[]; note?: string }
 
 const LABEL: Record<string, string> = { search_restaurants: 'Searched restaurants', get_menu: 'Read the menu', add_to_cart: 'Updated your cart', view_cart: 'Checked your cart', preview_order: 'Priced your order', place_order: 'Placed the order', track_order: 'Checked the order', cancel_order: 'Cancelled the order' };
-
-function ideas() {
-  const h = new Date().getHours();
-  const meal = h < 11 ? 'a light breakfast under 200' : h < 16 ? 'lunch under 350 in 40 minutes' : h < 19 ? 'something spicy for snack time' : h < 23 ? 'dinner under 400' : 'a late-night dessert';
-  return [meal, 'kuch teekha khana, 300 ke andar', 'order my usual'];
-}
 
 const Recognition = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 let nextId = 1;
@@ -22,7 +16,10 @@ export function Chat({ messages, setMessages, onEvent, name }: {
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [speak, setSpeak] = useState(false);
+  const [ideas, setIdeas] = useState<{ label: string; send: string }[]>([]);
+  const [micError, setMicError] = useState('');
   const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { api('/suggestions').then((d) => setIdeas(d.ideas)).catch(() => {}); }, []);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [messages]);
 
   async function send(text: string) {
@@ -54,6 +51,8 @@ export function Chat({ messages, setMessages, onEvent, name }: {
     r.lang = 'en-IN';
     r.onresult = (e: any) => send(e.results[0][0].transcript);
     r.onend = () => setListening(false);
+    r.onerror = (e: any) => setMicError(e.error === 'not-allowed' ? 'The microphone is blocked. Allow it in your browser settings.' : 'I did not catch that. Press Speak and try again.');
+    setMicError('');
     setListening(true);
     r.start();
   }
@@ -65,7 +64,7 @@ export function Chat({ messages, setMessages, onEvent, name }: {
           <div className="hello">
             <h1>What are we eating, {name.split(' ')[0]}?</h1>
             <p>Tell me in English or Hinglish. I check your diet and allergies, and I ask before ordering.</p>
-            <div className="chips">{ideas().map((i) => <button key={i} onClick={() => send(i)}>{i}</button>)}</div>
+            <div className="chips">{ideas.map((i) => <button key={i.label} onClick={() => send(i.send)}>{i.label}</button>)}</div>
           </div>
         )}
         {messages.map((m) => (
@@ -87,6 +86,7 @@ export function Chat({ messages, setMessages, onEvent, name }: {
         ))}
         <div ref={end} />
       </div>
+      {micError && <p className="note micnote" role="alert">{micError}</p>}
       <form className="composer" onSubmit={(e) => { e.preventDefault(); send(draft); }}>
         <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Paneer biryani for two, no peanuts" aria-label="Message Genie" maxLength={1000} />
         {Recognition && <button type="button" className={listening ? 'live' : ''} onClick={listen}>{listening ? 'Listening' : 'Speak'}</button>}

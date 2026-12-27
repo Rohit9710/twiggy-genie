@@ -13,6 +13,7 @@
     "start": "tsx server/index.ts",
     "test": "tsx --test tests/*.test.ts",
     "evals": "tsx evals/run.ts",
+    "check:model": "tsx evals/check-model.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

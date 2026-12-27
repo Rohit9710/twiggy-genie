@@ -82,5 +82,5 @@ export async function usuals(userId: string) {
       e.times++; counts.set(i.dish_id, e);
     }
   }
-  return [...counts.values()].sort((a, b) => b.times - a.times).slice(0, 5);
+  return [...counts.values()].sort((a, b) => b.times - a.times).slice(0, 10);
 }
