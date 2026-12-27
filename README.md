@@ -20,15 +20,15 @@ Public demo accounts, created at startup (`SEED_DEMO=false` turns them off). Any
 |---|---|
 | M1 Auth and profile | Done, tested |
 | M2 Commerce API and order simulator | Done, tested |
-| M3 MCP server | Done; tested with the SDK client and MCP Inspector. Claude Desktop and Cursor not tried |
-| M4: Done; tested live with Gemini. Model eval 23/40 |
+| M3 MCP server | Done; tested with the SDK client, MCP Inspector (local) and a black-box check of the live `/mcp`. Claude Desktop and Cursor not tried |
+| M4 Genie agent | Done; tested live with Gemini. Model eval 23/40 |
 | M5 Guardrails in code | Done, tested |
-| M6: Done; model and planner results below |
+| M6 Evals | Done; model and planner results below |
 | G1 Streaming and tool trace | Done |
 | G2 Preference memory ("my usual", "your usual from X?") | Done, tested |
 | G3 Live order tracking (SSE) | Done, checked in a browser |
-| Bonus: Hinglish | Done for the planner's phrasings, tested |
-| Bonus: group orders | Done; API tested and page checked in a browser locally |
+| Bonus: Hinglish | Done; checked on the live site with one request |
+| Bonus: group orders | Done; checked live through the API, and the page in a local browser |
 | Bonus: voice | Tested with a simulated microphone; not yet with real speech |
 | Bonus: time-of-day and weather suggestions | Done (weather from Open-Meteo); weather tested with a stubbed response |
 
@@ -36,7 +36,7 @@ Public demo accounts, created at startup (`SEED_DEMO=false` turns them off). Any
 
 ```bash
 npm install
-cp .env.example .env      # optional: add LLM_API_KEY
+cp .env.example .env      # Windows: copy .env.example .env   (optional: add LLM_API_KEY)
 npm run build && npm start   # http://localhost:3000
 ```
 Node 20+. No database to install: without `DATABASE_URL` it uses embedded Postgres (PGlite). The dataset is seeded on first start. For development run `npm run dev` and `npm run dev:web` side by side.
@@ -96,6 +96,7 @@ Run on 27 Dec 2026, 40 sample intents, end to end.
 
 | Metric | Gemini 3.5 Flash-Lite | Built-in planner (no LLM) |
 |---|---|---|
+| Intents where the model was called | 34/40 (code handled the rest) | 0/40 |
 | Task success, literal expectation | **23/40** | 35/40 |
 | Counting correct refusals of impossible requests | 27/40 | 40/40 |
 | Constraint violations | 0 | 0 |
@@ -123,10 +124,10 @@ Streaming chat with tool trace, live order tracking (SSE), "order my usual" from
 
 ## AI usage log
 
-| Date | Tool | What it did |
+| Date | Who or tool | What was done |
 |---|---|---|
-| 27 Dec 2026 | Claude (claude.ai) | Generated the code, UI, tests, eval script and these docs from the challenge brief and dataset, and ran the tests and planner evals |
-| _add date_ | _you_ | _what you reviewed, changed, deployed and measured_ |
+| 22 Dec 2026 | AI assistant | Generated the code, UI, tests, eval script and docs from the challenge brief and dataset, and ran the tests and planner evals |
+| 27 Dec 2026 | Rohit Shrivastava | Deployed to Render, uploaded the code to GitHub, ran the model evals and the live check |
 
 ## Known limits
 
