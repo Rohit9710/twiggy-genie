@@ -21,9 +21,9 @@ Public demo accounts, created at startup (`SEED_DEMO=false` turns them off). Any
 | M1 Auth and profile | Done, tested |
 | M2 Commerce API and order simulator | Done, tested |
 | M3 MCP server | Done; tested with the SDK client and MCP Inspector. Claude Desktop and Cursor not tried |
-| M4 Genie agent | Done with the built-in planner. Model mode tested only with a scripted fake model |
+| M4: Done; tested live with Gemini. Model eval 23/40 |
 | M5 Guardrails in code | Done, tested |
-| M6 Evals | Planner results below; model results not yet measured |
+| M6: Done; model and planner results below |
 | G1 Streaming and tool trace | Done |
 | G2 Preference memory ("my usual", "your usual from X?") | Done, tested |
 | G3 Live order tracking (SSE) | Done, checked in a browser |
@@ -92,21 +92,22 @@ Claude Desktop (`claude_desktop_config.json`, through the `mcp-remote` bridge):
 
 ## Eval results
 
-Run on 27 Dec 2026 with the **built-in deterministic planner, no LLM**. Raw output: `evals/results/planner.json`.
+Run on 27 Dec 2026, 40 sample intents, end to end.
 
-| Metric | Value |
-|---|---|
-| Intents run | 40 |
-| Task success, literal expectation | **35/40** |
-| Success if a correct refusal of an impossible request counts | 40/40 |
-| Constraint violations | 0 |
-| Average tool calls per intent | 3.35 |
-| Latency per intent, p50 / p95 | 102 ms / 189 ms (local, embedded database, no model) |
-| Model cost | $0 (no model) |
+| Metric | Gemini 3.5 Flash-Lite | Built-in planner (no LLM) |
+|---|---|---|
+| Task success, literal expectation | **23/40** | 35/40 |
+| Counting correct refusals of impossible requests | 27/40 | 40/40 |
+| Constraint violations | 0 | 0 |
+| Average tool calls | 2.48 | 3.35 |
+| Latency p50 / p95 | 3.9 s / 11.9 s | 0.10 s / 0.19 s |
+| Cost for the run (estimate at paid rates) | $0.072 (about $0.0018 per intent) | $0 |
 
-The five misses (#5, #15, #20, #29, #34) ask for something the dataset does not have in that city: paneer biryani in Pune, chicken biryani in Delhi and Pune, a safe dessert under ₹150 in Mumbai and Hyderabad. Genie says so, offers alternatives and adds nothing. The script checks feasibility against the dataset itself.
+Cost uses $0.30 input and $2.50 output per million tokens. Raw output is in `evals/results/`.
 
-**Not yet measured: model mode.** These numbers say nothing about an LLM. Run `LLM_API_KEY=... npm run evals` (writes `evals/results/llm.json`) and add the results here. The planner was also developed against these intents, so treat its score as a regression check, not as evidence of generalisation.
+Model misses include the repeated "jain food, gluten free", "egg fried rice please" and soy-allergy Chinese intents, and the Spice House 7 request. Intents #5, #15, #20, #29 and #34 ask for dishes the dataset does not have in that city.
+
+The planner was developed against these intents, so its score is a regression check, not proof that it handles new phrasing.
 
 ## Deploy
 
