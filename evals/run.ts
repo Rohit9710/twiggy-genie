@@ -42,7 +42,10 @@ for (const it of intents) {
     const { token } = (await t.json()) as any;
     const say = async (m: string) => {
       const r = await send(token, m);
-      row.turns++; row.tokens_in += r.stats.tokens_in; row.tokens_out += r.stats.tokens_out; row.tools += r.stats.tools.length; row.latency_ms += r.stats.latency_ms; row.cost_usd += r.stats.cost_usd; row.mode = r.stats.mode;
+      row.turns++; row.tokens_in += r.stats.tokens_in; row.tokens_out += r.stats.tokens_out; row.tools += r.stats.tools.length; row.latency_ms += r.stats.latency_ms; row.cost_usd += r.stats.cost_usd;
+      // Confirmations are handled by code even in model mode, so remember whether the model was used at all.
+      if (row.mode !== 'llm') row.mode = r.stats.mode;
+      if (config.llm.apiKey && process.env.EVAL_DELAY_MS) await new Promise((done) => setTimeout(done, Number(process.env.EVAL_DELAY_MS)));
       if (r.notice) row.failures.push('model unavailable, planner fallback used');
       return r;
     };
@@ -108,10 +111,15 @@ for (const it of intents) {
 
 const sum = (k: string) => results.reduce((s, r) => s + r[k], 0);
 const lat = results.map((r) => r.latency_ms).sort((a, b) => a - b);
-const planner = !results.some((r) => r.mode === 'llm') && !config.llm.apiKey;
+const planner = !config.llm.apiKey;
+const usedModel = results.filter((r) => r.mode === 'llm').length;
+if (!planner && !usedModel) {
+  console.error('\nThe model never answered, so no results file was written. Run: npm run check:model');
+  server.close(); await database.db.close(); process.exit(1);
+}
 const summary = {
   date: new Date().toISOString(), brain: planner ? 'built-in deterministic planner (no LLM)' : config.llm.model,
-  intents: results.length, task_success: `${results.filter((r) => r.pass).length}/${results.length}`,
+  intents: results.length, intents_answered_by_model: usedModel, intents_with_fallback: results.filter((r) => r.failures.some((f: string) => f.startsWith('model unavailable'))).length, task_success: `${results.filter((r) => r.pass).length}/${results.length}`,
   success_counting_honest_refusals: `${results.filter((r) => r.pass_adjusted).length}/${results.length}`,
   impossible_in_dataset: results.filter((r) => !r.feasible).map((r) => r.id),
   constraint_violations: results.reduce((s, r) => s + r.violations.length, 0),
